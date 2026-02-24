@@ -1,0 +1,116 @@
+body{
+    margin:0;
+    min-height:100vh;  /* 🔥 safer than height */
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-family:Arial, sans-serif;
+    background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    color:white;
+    padding:15px;
+    box-sizing:border-box;
+}
+
+.container{
+    text-align:center;
+    background:rgba(255,255,255,0.08);
+    backdrop-filter:blur(15px);
+    padding:25px;
+    border-radius:20px;
+    width:100%;
+    max-width:420px;
+    box-shadow:0 0 25px rgba(0,0,0,0.5);
+}
+
+/* Scoreboard */
+.scoreboard{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    margin:20px 0;
+}
+
+.card{
+    flex:1;
+    padding:15px;
+    background:rgba(255,255,255,0.1);
+    border-radius:15px;
+}
+
+.card p{
+    font-size:clamp(20px,5vw,28px);
+    margin:5px 0 0 0;
+}
+
+/* Choices */
+.choices{
+    display:flex;
+    justify-content:center;
+    gap:15px;
+    margin:25px 0;
+    flex-wrap:wrap; /* 🔥 mobile safe */
+}
+
+.choices button{
+    font-size:clamp(30px,8vw,45px);
+    padding:clamp(12px,4vw,18px);
+    border:none;
+    border-radius:15px;
+    cursor:pointer;
+    transition:0.25s;
+    background:white;
+}
+
+/* Hover only for devices that support hover */
+@media (hover:hover){
+    .choices button:hover{
+        transform:scale(1.15);
+    }
+}
+
+.status{
+    min-height:30px;
+    font-size:clamp(14px,3.5vw,18px);
+    margin-top:10px;
+    transition:0.3s;
+}
+
+.win{
+    color:#00ff99;
+    font-weight:bold;
+    animation:pop 0.4s ease;
+}
+
+.lose{
+    color:#ff4d4d;
+    font-weight:bold;
+    animation:pop 0.4s ease;
+}
+
+.draw{
+    color:#ffd700;
+}
+
+@keyframes pop{
+    0%{transform:scale(0.8);}
+    100%{transform:scale(1);}
+}
+
+.reset{
+    margin-top:20px;
+    padding:10px 22px;
+    border:none;
+    border-radius:8px;
+    background:#27ae60;
+    color:white;
+    cursor:pointer;
+    font-size:clamp(14px,3vw,16px);
+    transition:0.3s;
+}
+
+@media (hover:hover){
+    .reset:hover{
+        background:#1e8449;
+        transform:scale(1.05);
+    }
+}

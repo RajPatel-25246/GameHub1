@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini Car Racing</title>
+
+<!-- EMAILJS -->
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+<script>
+(function(){
+  emailjs.init("BmmI7wyfl9yRF0bCm"); // 🔥 Apni Public Key yaha daalo
+})();
+</script>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background: linear-gradient(#1e3c72,#2a5298);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    color:white;
+    padding:10px;
+    box-sizing:border-box;
+}
+
+.container{
+    width:100%;
+    max-width:500px;
+    text-align:center;
+}
+
+.scoreboard{
+    margin:15px 0;
+}
+
+.game-area{
+    position:relative;
+    width:100%;
+    height:400px;
+    background:linear-gradient(#7f8c8d,#2c3e50);
+    overflow:hidden;
+    border-radius:15px;
+}
+
+.player{
+    position:absolute;
+    bottom:20px;
+    left:50%;
+    transform:translateX(-50%);
+    width:50px;
+    height:80px;
+    background:red;
+    border-radius:10px;
+}
+
+.obstacle{
+    position:absolute;
+    width:50px;
+    height:80px;
+    background:black;
+    border-radius:10px;
+}
+
+.controls{
+    margin-top:15px;
+    display:flex;
+    justify-content:space-between;
+}
+
+.control-btn{
+    width:45%;
+    padding:15px;
+    font-size:20px;
+    border:none;
+    border-radius:10px;
+    background:#22c55e;
+    color:white;
+}
+
+button{
+    margin-top:15px;
+    padding:10px 25px;
+    border:none;
+    border-radius:8px;
+    background:#f97316;
+    color:white;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>🏎️ Mini Car Racing</h2>
+
+    <div class="scoreboard">
+        Score: <span id="score">0</span> |
+        Best: <span id="bestScore">0</span>
+    </div>
+
+    <div class="game-area" id="gameArea">
+        <div class="player" id="player"></div>
+    </div>
+
+    <div class="controls">
+        <button class="control-btn" id="leftBtn">⬅ LEFT</button>
+        <button class="control-btn" id="rightBtn">RIGHT ➡</button>
+    </div>
+
+    <button onclick="startGame()">Start / Reset</button>
+</div>
+
+<script>
+const player = document.getElementById("player");
+const gameArea = document.getElementById("gameArea");
+const scoreEl = document.getElementById("score");
+const bestEl = document.getElementById("bestScore");
+const leftBtn = document.getElementById("leftBtn");
+const rightBtn = document.getElementById("rightBtn");
+
+let best = localStorage.getItem("miniCarBest") || 0;
+bestEl.textContent = best;
+
+let playerPos = 50;
+let obstacles = [];
+let score = 0;
+let obstacleInterval;
+let gameRunning = false;
+let speed = 5;
+
+
+// ================= EMAIL FUNCTION =================
+function sendGameResult(result){
+
+  let currentUser = localStorage.getItem("loggedInUser");
+  if(!currentUser) return;
+
+  let savedUser = localStorage.getItem("user_" + currentUser);
+  if(!savedUser) return;
+
+  let userData = JSON.parse(savedUser);
+
+  emailjs.send("service_rs143", "template_86l6atl", {
+      username: userData.username,
+      email: userData.email,
+      phone: userData.phone,
+      action: "Game Finished",
+      game: "Mini Car Racing",
+      score: result
+  })
+  .then(()=>console.log("Car Game Email Sent ✅"))
+  .catch(err=>console.log("Email Error ❌",err));
+}
+// ==================================================
+
+
+function startGame(){
+    obstacles.forEach(o=>o.remove());
+    obstacles=[];
+
+    playerPos=50;
+    player.style.left=playerPos+"%";
+
+    score=0;
+    speed=5;
+    scoreEl.textContent=score;
+
+    gameRunning=true;
+
+    clearInterval(obstacleInterval);
+    obstacleInterval=setInterval(createObstacle,1000);
+
+    requestAnimationFrame(updateGame);
+}
+
+function createObstacle(){
+    if(!gameRunning) return;
+
+    const obs=document.createElement("div");
+    obs.classList.add("obstacle");
+    obs.style.left=Math.floor(Math.random()*85)+"%";
+    obs.style.top="-80px";
+    gameArea.appendChild(obs);
+    obstacles.push(obs);
+}
+
+function updateGame(){
+    if(!gameRunning) return;
+
+    obstacles.forEach((obs,index)=>{
+        let top=parseInt(obs.style.top);
+        top+=speed;
+        obs.style.top=top+"px";
+
+        const playerRect=player.getBoundingClientRect();
+        const obsRect=obs.getBoundingClientRect();
+
+        if(
+            playerRect.left < obsRect.right &&
+            playerRect.right > obsRect.left &&
+            playerRect.top < obsRect.bottom &&
+            playerRect.bottom > obsRect.top
+        ){
+            endGame();
+        }
+
+        if(top>gameArea.offsetHeight){
+            obs.remove();
+            obstacles.splice(index,1);
+            score++;
+            scoreEl.textContent=score;
+
+            if(score%10===0) speed+=0.5;
+        }
+    });
+
+    requestAnimationFrame(updateGame);
+}
+
+function endGame(){
+    if(!gameRunning) return;
+
+    gameRunning=false;
+    clearInterval(obstacleInterval);
+
+    if(score>best){
+        best=score;
+        localStorage.setItem("miniCarBest",best);
+        bestEl.textContent=best;
+    }
+
+    let resultText="Final Score: "+score;
+
+    // 📩 SEND EMAIL
+    sendGameResult(resultText);
+
+    alert("Game Over! Score: "+score);
+}
+
+
+/* PC Controls */
+document.addEventListener("keydown",e=>{
+    if(!gameRunning) return;
+    if(e.key==="ArrowLeft") moveLeft();
+    if(e.key==="ArrowRight") moveRight();
+});
+
+/* Phone Buttons */
+leftBtn.addEventListener("click",moveLeft);
+rightBtn.addEventListener("click",moveRight);
+
+function moveLeft(){
+    playerPos-=5;
+    if(playerPos<0) playerPos=0;
+    player.style.left=playerPos+"%";
+}
+
+function moveRight(){
+    playerPos+=5;
+    if(playerPos>90) playerPos=90;
+    player.style.left=playerPos+"%";
+}
+</script>
+
+</body>
+</html>

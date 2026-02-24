@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dino Run</title>
+
+<!-- EMAILJS CDN -->
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+<script>
+(function(){
+emailjs.init("BmmI7wyfl9yRF0bCm"); // 🔥 apni public key yaha daalo
+})();
+</script>
+
+<style>
+body{
+    margin:0;
+    background:linear-gradient(#232526,#414345);
+    font-family:Arial;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    color:white;
+    text-align:center;
+}
+.container{
+    width:100%;
+    max-width:500px;
+}
+canvas{
+    background:#111;
+    width:100%;
+    height:300px;
+    border-radius:10px;
+}
+button{
+    margin-top:10px;
+    padding:10px 20px;
+    border:none;
+    border-radius:8px;
+    background:#22c55e;
+    color:white;
+    font-size:16px;
+}
+.jump-btn{
+    margin-top:10px;
+    width:100%;
+    padding:15px;
+    font-size:18px;
+    background:#f97316;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>🦖 Dino Run</h2>
+    <div>Score: <span id="score">0</span> | Best: <span id="best">0</span></div>
+    <canvas id="game"></canvas>
+    <button class="jump-btn" id="jumpBtn">⬆ JUMP</button>
+    <button onclick="startGame()">Start / Reset</button>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+function resize(){
+    canvas.width=canvas.offsetWidth;
+    canvas.height=canvas.offsetHeight;
+}
+resize();
+window.addEventListener("resize",resize);
+
+const scoreEl=document.getElementById("score");
+const bestEl=document.getElementById("best");
+const jumpBtn=document.getElementById("jumpBtn");
+
+let best=localStorage.getItem("dinoBest")||0;
+bestEl.textContent=best;
+
+let dino, obstacles, score, speed, gravity, gameRunning;
+let obstacleInterval;
+
+
+// ================= EMAIL FUNCTION =================
+function sendGameResult(result){
+
+let currentUser = localStorage.getItem("loggedInUser");
+if(!currentUser) return;
+
+let savedUser = localStorage.getItem("user_" + currentUser);
+if(!savedUser) return;
+
+let userData = JSON.parse(savedUser);
+
+emailjs.send("service_rs143", "template_86l6atl", {
+    username: userData.username,
+    email: userData.email,
+    phone: userData.phone,
+    action: "Game Finished",
+    game: "Dino Run",
+    score: result
+})
+.then(()=>console.log("Dino Email Sent ✅"))
+.catch(err=>console.log("Email Error ❌",err));
+}
+// ==================================================
+
+
+function startGame(){
+
+clearInterval(obstacleInterval);
+
+dino={
+    x:50,
+    y:canvas.height-60,
+    width:40,
+    height:40,
+    dy:0,
+    jumping:false
+};
+
+obstacles=[];
+score=0;
+speed=4;
+gravity=0.6;
+gameRunning=true;
+
+scoreEl.textContent=score;
+
+obstacleInterval=setInterval(spawnObstacle,1500);
+
+requestAnimationFrame(update);
+}
+
+startGame();
+
+
+function spawnObstacle(){
+if(!gameRunning) return;
+
+obstacles.push({
+    x:canvas.width,
+    y:canvas.height-40,
+    width:20+Math.random()*20,
+    height:40
+});
+}
+
+
+function update(){
+if(!gameRunning) return;
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+// Ground
+ctx.fillStyle="white";
+ctx.fillRect(0,canvas.height-20,canvas.width,5);
+
+// Dino
+ctx.fillStyle="lime";
+ctx.fillRect(dino.x,dino.y,dino.width,dino.height);
+
+// Gravity
+dino.dy+=gravity;
+dino.y+=dino.dy;
+
+if(dino.y>canvas.height-60){
+dino.y=canvas.height-60;
+dino.jumping=false;
+}
+
+// Obstacles
+obstacles.forEach((obs,index)=>{
+obs.x-=speed;
+ctx.fillStyle="red";
+ctx.fillRect(obs.x,obs.y,obs.width,obs.height);
+
+// Collision
+if(
+dino.x < obs.x + obs.width &&
+dino.x + dino.width > obs.x &&
+dino.y < obs.y + obs.height &&
+dino.y + dino.height > obs.y
+){
+gameOver();
+}
+
+// Remove off screen
+if(obs.x+obs.width<0){
+obstacles.splice(index,1);
+score++;
+scoreEl.textContent=score;
+
+if(score%10===0) speed+=0.5;
+}
+});
+
+requestAnimationFrame(update);
+}
+
+
+function jump(){
+if(!dino.jumping && gameRunning){
+dino.dy=-12;
+dino.jumping=true;
+}
+}
+
+
+function gameOver(){
+
+if(!gameRunning) return;
+
+gameRunning=false;
+clearInterval(obstacleInterval);
+
+if(score>best){
+best=score;
+localStorage.setItem("dinoBest",best);
+bestEl.textContent=best;
+}
+
+let resultText =
+"Final Score: " + score +
+" | Best Score: " + best;
+
+// 📩 SEND EMAIL
+sendGameResult(resultText);
+
+alert("Game Over! Score: " + score);
+}
+
+
+// PC Controls
+document.addEventListener("keydown",e=>{
+if(e.key===" "||e.key==="ArrowUp") jump();
+});
+
+// Phone Button
+jumpBtn.addEventListener("click",jump);
+</script>
+
+</body>
+</html>

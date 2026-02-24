@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dodge The Falling Blocks</title>
+
+<!-- EMAILJS -->
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+<script>
+(function(){
+  emailjs.init("BmmI7wyfl9yRF0bCm");
+})();
+</script>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+background:#111;
+color:white;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+height:100vh;
+}
+canvas{
+background:#222;
+display:block;
+margin:10px auto;
+}
+#scoreBoard{
+margin:10px;
+font-size:20px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Dodge The Falling Blocks</h1>
+<div id="scoreBoard">Score: 0 | Best: 0</div>
+<canvas id="game" width="400" height="600"></canvas>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let player={x:180,y:550,w:40,h:40};
+let blocks=[];
+let score=0;
+let best=localStorage.getItem("dodgeBest")||0;
+let gameRunning=true;
+let speed=2;
+
+document.getElementById("scoreBoard").innerText="Score: 0 | Best: "+best;
+
+
+// ================= EMAIL FUNCTION =================
+function sendGameResult(result){
+
+  let currentUser = localStorage.getItem("loggedInUser");
+  if(!currentUser) return;
+
+  let savedUser = localStorage.getItem("user_" + currentUser);
+  if(!savedUser) return;
+
+  let userData = JSON.parse(savedUser);
+
+  emailjs.send("service_rs143", "template_86l6atl", {
+      username: userData.username,
+      email: userData.email,
+      phone: userData.phone,
+      action: "Game Over",
+      game: "Dodge The Falling Blocks",
+      score: result
+  })
+  .then(()=>console.log("Dodge Email Sent ✅"))
+  .catch(err=>console.log("Email Error ❌",err));
+}
+// ==================================================
+
+
+// Controls
+let left=false,right=false;
+
+document.addEventListener("keydown",e=>{
+if(e.key=="ArrowLeft") left=true;
+if(e.key=="ArrowRight") right=true;
+});
+
+document.addEventListener("keyup",e=>{
+if(e.key=="ArrowLeft") left=false;
+if(e.key=="ArrowRight") right=false;
+});
+
+// Mobile
+canvas.addEventListener("touchmove",e=>{
+player.x=e.touches[0].clientX-player.w/2;
+});
+
+function spawnBlock(){
+if(!gameRunning) return;
+blocks.push({
+x:Math.random()*(canvas.width-30),
+y:-30,
+w:30,
+h:30
+});
+}
+
+setInterval(spawnBlock,800);
+
+function update(){
+if(!gameRunning) return;
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+// Player movement
+if(left) player.x-=5;
+if(right) player.x+=5;
+
+if(player.x<0) player.x=0;
+if(player.x>canvas.width-player.w) player.x=canvas.width-player.w;
+
+ctx.fillStyle="cyan";
+ctx.fillRect(player.x,player.y,player.w,player.h);
+
+// Blocks
+ctx.fillStyle="red";
+
+for(let i=blocks.length-1;i>=0;i--){
+
+blocks[i].y+=speed;
+ctx.fillRect(blocks[i].x,blocks[i].y,blocks[i].w,blocks[i].h);
+
+// Collision
+if(
+player.x<blocks[i].x+blocks[i].w &&
+player.x+player.w>blocks[i].x &&
+player.y<blocks[i].y+blocks[i].h &&
+player.y+player.h>blocks[i].y
+){
+
+gameRunning=false;
+
+if(score>best){
+best=score;
+localStorage.setItem("dodgeBest",best);
+}
+
+// 📩 SEND EMAIL
+let resultText="Final Score: "+score;
+sendGameResult(resultText);
+
+alert("Game Over! Score: "+score);
+}
+
+if(blocks[i].y>canvas.height){
+blocks.splice(i,1);
+score++;
+speed+=0.01;
+}
+}
+
+document.getElementById("scoreBoard").innerText=
+"Score: "+score+" | Best: "+best;
+
+requestAnimationFrame(update);
+}
+
+update();
+</script>
+
+</body>
+</html>

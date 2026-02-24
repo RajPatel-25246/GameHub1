@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Racing Game</title>
+
+<!-- EMAILJS -->
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+<script>
+(function(){
+  emailjs.init("BmmI7wyfl9yRF0bCm");
+})();
+</script>
+
+<style>
+body{
+margin:0;
+background:#111;
+color:white;
+text-align:center;
+font-family:Arial;
+display:flex;
+justify-content:center;
+align-items:center;
+min-height:100vh;
+}
+.container{max-width:500px;width:100%}
+canvas{background:#222;width:100%;height:400px;border-radius:10px}
+.controls{display:flex;justify-content:space-between;margin-top:10px}
+button{padding:10px 15px;border:none;border-radius:8px;background:#22c55e;color:white}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>🏎 Racing Game</h2>
+<div>Score: <span id="score">0</span> | Best: <span id="best">0</span></div>
+<canvas id="game"></canvas>
+
+<div class="controls">
+<button onclick="moveLeft()">⬅</button>
+<button onclick="moveRight()">➡</button>
+</div>
+
+<button onclick="startGame()">Start</button>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+function resize(){
+canvas.width = canvas.offsetWidth;
+canvas.height = canvas.offsetHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+let car, obstacles=[], score=0, best=localStorage.getItem("raceBest")||0;
+let speed=4, running=false;
+
+const scoreEl=document.getElementById("score");
+const bestEl=document.getElementById("best");
+bestEl.textContent=best;
+
+
+// ================= EMAIL FUNCTION =================
+function sendGameResult(result){
+
+  let currentUser = localStorage.getItem("loggedInUser");
+  if(!currentUser) return;
+
+  let savedUser = localStorage.getItem("user_" + currentUser);
+  if(!savedUser) return;
+
+  let userData = JSON.parse(savedUser);
+
+  emailjs.send("service_rs143", "template_86l6atl", {
+      username: userData.username,
+      email: userData.email,
+      phone: userData.phone,
+      action: "Game Over",
+      game: "Racing Game",
+      score: result
+  })
+  .then(()=>console.log("Racing Email Sent ✅"))
+  .catch(err=>console.log("Email Error ❌",err));
+}
+// ==================================================
+
+
+function startGame(){
+car={lane:1};
+obstacles=[];
+score=0;
+speed=4;
+running=true;
+scoreEl.textContent=score;
+spawn();
+requestAnimationFrame(update);
+}
+
+function spawn(){
+if(!running) return;
+obstacles.push({lane:Math.floor(Math.random()*3),y:-60});
+setTimeout(spawn,1000);
+}
+
+function update(){
+if(!running) return;
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+let laneWidth=canvas.width/3;
+let cx=car.lane*laneWidth+laneWidth/2-20;
+let cy=canvas.height-70;
+
+// Draw car
+ctx.fillStyle="lime";
+ctx.fillRect(cx,cy,40,60);
+
+// Draw obstacles
+obstacles.forEach((o,i)=>{
+o.y+=speed;
+let ox=o.lane*laneWidth+laneWidth/2-20;
+
+ctx.fillStyle="red";
+ctx.fillRect(ox,o.y,40,60);
+
+// Collision = Game Over
+if(o.y+60>cy && o.lane===car.lane){
+running=false;
+
+let resultText="Final Score: "+score;
+
+// 📩 SEND EMAIL
+sendGameResult(resultText);
+
+alert("Game Over! Score: "+score);
+}
+
+if(o.y>canvas.height){
+obstacles.splice(i,1);
+score++;
+scoreEl.textContent=score;
+
+// Speed increase
+if(score%5===0) speed+=0.5;
+}
+});
+
+if(score>best){
+best=score;
+localStorage.setItem("raceBest",best);
+bestEl.textContent=best;
+}
+
+requestAnimationFrame(update);
+}
+
+function moveLeft(){
+if(running && car.lane>0) car.lane--;
+}
+
+function moveRight(){
+if(running && car.lane<2) car.lane++;
+}
+
+document.addEventListener("keydown",e=>{
+if(e.key==="ArrowLeft") moveLeft();
+if(e.key==="ArrowRight") moveRight();
+});
+</script>
+
+</body>
+</html>

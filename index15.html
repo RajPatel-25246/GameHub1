@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Endless Runner</title>
+  <link rel="stylesheet" href="style14.css">
+</head>
+<body>
+
+  <canvas id="game"></canvas>
+
+  <div id="ui">
+    <h2 id="score">Score: 0</h2>
+    <h3 id="highScore">High Score: 0</h3>
+  </div>
+
+  <div id="gameOver">
+    <h1>Game Over</h1>
+    <button onclick="restartGame()">Restart</button>
+  </div>
+
+  <script src="script13.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script>
+emailjs.init("BmmI7wyfl9yRF0bCm");
+</script>
+</body>
+</html>

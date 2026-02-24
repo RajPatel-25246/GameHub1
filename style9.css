@@ -1,0 +1,32 @@
+body{
+  margin:0;
+  font-family:Arial;
+  background:#111;
+  color:white;
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-height:100vh;
+}
+canvas{
+  background: #222;
+  display:block;
+  margin:10px auto;
+  border:2px solid white;
+}
+#scoreBoard{
+  margin:10px;
+  font-size:18px;
+}
+button{
+  margin-top:10px;
+  padding:10px 20px;
+  font-size:16px;
+  border:none;
+  border-radius:6px;
+  background:#FF4136;
+  color:white;
+  cursor:pointer;
+}

@@ -1,0 +1,22 @@
+body {
+  background: #111;
+  color: white;
+  text-align: center;
+  font-family: Arial;
+}
+
+.games {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  flex-wrap: wrap; /* allows cards to go to the next row */
+}
+
+.card {
+  background: #222;
+  padding: 20px;
+  border-radius: 10px;
+  width: 180px; /* fixed width for consistent 5 per row */
+  box-sizing: border-box; /* ensures padding doesn't break width */
+  margin-bottom: 20px; /* space between rows */
+}

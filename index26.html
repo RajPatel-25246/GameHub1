@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Balloon Pop Frenzy 🎈</title>
+<link rel="stylesheet" href="style15.css">
+</head>
+<body>
+
+<div class="container">
+    <h1>🎈 Balloon Pop Frenzy</h1>
+    <div class="scoreboard">
+        Score: <span id="score">0</span> | High Score: <span id="highScore">0</span> | Lives: <span id="lives">3</span>
+    </div>
+    <div class="gameArea" id="gameArea"></div>
+    <button id="restartBtn">Start / Restart</button>
+</div>
+
+<!-- Sounds -->
+<audio id="popSound" src="pop.mp3"></audio>
+<audio id="bombSound" src="bomb.mp3"></audio>
+
+<script src="script14.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script>
+emailjs.init("BmmI7wyfl9yRF0bCm");
+</script>
+</body>
+</html>

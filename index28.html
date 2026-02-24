@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galaxy Survival</title>
+
+<!-- EMAILJS -->
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+<script>
+(function(){
+  emailjs.init("BmmI7wyfl9yRF0bCm");
+})();
+</script>
+
+<style>
+body{
+margin:0;
+background:radial-gradient(circle,#000814,#001d3d);
+color:white;
+font-family:Arial;
+display:flex;
+justify-content:center;
+align-items:center;
+min-height:100vh;
+text-align:center;
+}
+.container{max-width:500px;width:100%}
+canvas{background:#000;width:100%;height:450px;border-radius:12px}
+.controls{display:flex;justify-content:space-between;margin-top:10px}
+button{padding:12px;border:none;border-radius:8px;background:#22c55e;color:white}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>🌌 Galaxy Survival</h2>
+<div>Score: <span id="score">0</span> | Best: <span id="best">0</span></div>
+<canvas id="game"></canvas>
+<div class="controls">
+<button onclick="moveLeft()">⬅</button>
+<button onclick="shoot()">🔥</button>
+<button onclick="moveRight()">➡</button>
+</div>
+<button onclick="startGame()">Start / Restart</button>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+function resize(){
+canvas.width=canvas.offsetWidth;
+canvas.height=canvas.offsetHeight;
+}
+resize();
+window.addEventListener("resize",resize);
+
+let player,bullets,enemies;
+let score=0;
+let best=localStorage.getItem("galaxyBest")||0;
+let running=false;
+let speed=2;
+
+document.getElementById("best").textContent=best;
+
+
+// ================= EMAIL FUNCTION =================
+function sendGameResult(result){
+
+  let currentUser = localStorage.getItem("loggedInUser");
+  if(!currentUser) return;
+
+  let savedUser = localStorage.getItem("user_" + currentUser);
+  if(!savedUser) return;
+
+  let userData = JSON.parse(savedUser);
+
+  emailjs.send("service_rs143", "template_86l6atl", {
+      username: userData.username,
+      email: userData.email,
+      phone: userData.phone,
+      action: "Game Over",
+      game: "Galaxy Survival",
+      score: result
+  })
+  .then(()=>console.log("Galaxy Email Sent ✅"))
+  .catch(err=>console.log("Email Error ❌",err));
+}
+// ==================================================
+
+
+function startGame(){
+player={x:canvas.width/2,y:canvas.height-50};
+bullets=[];
+enemies=[];
+score=0;
+speed=2;
+running=true;
+document.getElementById("score").textContent=score;
+spawnEnemy();
+requestAnimationFrame(update);
+}
+
+function spawnEnemy(){
+if(!running)return;
+enemies.push({x:Math.random()*(canvas.width-30),y:0});
+setTimeout(spawnEnemy,1000);
+}
+
+function update(){
+if(!running)return;
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+// Player
+ctx.fillStyle="cyan";
+ctx.fillRect(player.x-20,player.y,40,20);
+
+// Bullets
+bullets.forEach((b,i)=>{
+b.y-=6;
+ctx.fillStyle="yellow";
+ctx.fillRect(b.x,b.y,5,10);
+if(b.y<0) bullets.splice(i,1);
+});
+
+// Enemies
+enemies.forEach((e,i)=>{
+e.y+=speed;
+ctx.fillStyle="red";
+ctx.fillRect(e.x,e.y,30,30);
+
+// Enemy reached bottom = Game Over
+if(e.y>canvas.height){
+gameOver();
+}
+
+// Collision
+bullets.forEach((b,bi)=>{
+if(
+b.x<e.x+30 &&
+b.x+5>e.x &&
+b.y<e.y+30 &&
+b.y+10>e.y
+){
+enemies.splice(i,1);
+bullets.splice(bi,1);
+score++;
+document.getElementById("score").textContent=score;
+
+if(score%5===0) speed+=0.5;
+}
+});
+});
+
+// Best score update
+if(score>best){
+best=score;
+localStorage.setItem("galaxyBest",best);
+document.getElementById("best").textContent=best;
+}
+
+requestAnimationFrame(update);
+}
+
+function gameOver(){
+if(!running) return;
+
+running=false;
+
+let resultText="Final Score: "+score;
+
+// 📩 SEND EMAIL
+sendGameResult(resultText);
+
+alert("Game Over! Score: "+score);
+}
+
+function moveLeft(){
+if(!running) return;
+player.x-=25;
+if(player.x<20) player.x=20;
+}
+
+function moveRight(){
+if(!running) return;
+player.x+=25;
+if(player.x>canvas.width-20) player.x=canvas.width-20;
+}
+
+function shoot(){
+if(!running) return;
+bullets.push({x:player.x,y:player.y});
+}
+
+document.addEventListener("keydown",e=>{
+if(e.key==="ArrowLeft") moveLeft();
+if(e.key==="ArrowRight") moveRight();
+if(e.key===" ") shoot();
+});
+</script>
+</body>
+</html>

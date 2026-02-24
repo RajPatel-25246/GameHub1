@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zombie Shooter</title>
+
+<!-- EMAILJS -->
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+<script>
+(function(){
+  emailjs.init("BmmI7wyfl9yRF0bCm");
+})();
+</script>
+
+<style>
+body{
+margin:0;
+background:linear-gradient(#000000,#434343);
+display:flex;
+justify-content:center;
+align-items:center;
+min-height:100vh;
+font-family:Arial;
+color:white;
+text-align:center;
+}
+.container{max-width:500px;width:100%;}
+canvas{background:#111;width:100%;height:400px;border-radius:10px;}
+button{padding:10px 15px;margin:5px;border:none;border-radius:8px;background:#22c55e;color:white;}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>🧟 Zombie Shooter</h2>
+<div>Score: <span id="score">0</span> | Best: <span id="best">0</span></div>
+<canvas id="game"></canvas>
+<button onclick="shoot()">🔥 Shoot</button>
+<button onclick="startGame()">Start</button>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+function resize(){canvas.width=canvas.offsetWidth;canvas.height=canvas.offsetHeight;}
+resize();window.addEventListener("resize",resize);
+
+let player, bullets=[], zombies=[], score=0, best=localStorage.getItem("zombieBest")||0, running=false;
+document.getElementById("best").textContent=best;
+
+
+// ================= EMAIL FUNCTION =================
+function sendGameResult(result){
+
+  let currentUser = localStorage.getItem("loggedInUser");
+  if(!currentUser) return;
+
+  let savedUser = localStorage.getItem("user_" + currentUser);
+  if(!savedUser) return;
+
+  let userData = JSON.parse(savedUser);
+
+  emailjs.send("service_rs143", "template_86l6atl", {
+      username: userData.username,
+      email: userData.email,
+      phone: userData.phone,
+      action: "Game Over",
+      game: "Zombie Shooter",
+      score: result
+  })
+  .then(()=>console.log("Zombie Email Sent ✅"))
+  .catch(err=>console.log("Email Error ❌",err));
+}
+// ==================================================
+
+
+function startGame(){
+player={x:canvas.width/2,y:canvas.height-40};
+bullets=[];
+zombies=[];
+score=0;
+running=true;
+document.getElementById("score").textContent=score;
+spawnZombie();
+requestAnimationFrame(update);
+}
+
+function spawnZombie(){
+if(!running) return;
+zombies.push({x:Math.random()*(canvas.width-30),y:0});
+setTimeout(spawnZombie,1500);
+}
+
+function update(){
+if(!running) return;
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+// Player
+ctx.fillStyle="lime";
+ctx.fillRect(player.x-20,player.y,40,20);
+
+// Bullets
+bullets.forEach((b,i)=>{
+b.y-=6;
+ctx.fillStyle="yellow";
+ctx.fillRect(b.x,b.y,5,10);
+if(b.y<0) bullets.splice(i,1);
+});
+
+// Zombies
+zombies.forEach((z,i)=>{
+z.y+=2;
+ctx.fillStyle="red";
+ctx.fillRect(z.x,z.y,30,30);
+
+// Zombie reached bottom = Game Over
+if(z.y>canvas.height){
+running=false;
+
+let resultText="Final Score: "+score;
+
+// 📩 SEND EMAIL
+sendGameResult(resultText);
+
+alert("Game Over! Score: "+score);
+}
+
+bullets.forEach((b,bi)=>{
+if(
+b.x<z.x+30 &&
+b.x+5>z.x &&
+b.y<z.y+30 &&
+b.y+10>z.y
+){
+zombies.splice(i,1);
+bullets.splice(bi,1);
+score++;
+document.getElementById("score").textContent=score;
+}
+});
+});
+
+if(score>best){
+best=score;
+localStorage.setItem("zombieBest",best);
+document.getElementById("best").textContent=best;
+}
+
+requestAnimationFrame(update);
+}
+
+function shoot(){
+if(!running) return;
+bullets.push({x:player.x,y:player.y});
+}
+
+document.addEventListener("keydown",e=>{
+if(e.key===" ") shoot();
+});
+</script>
+</body>
+</html>

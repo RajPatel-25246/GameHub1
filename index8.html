@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Number Guessing Game</title>
+<link rel="stylesheet" href="style7.css">
+</head>
+<body>
+
+<div class="container">
+    <h1>🎯 Number Guessing Game</h1>
+    <p>Guess a number between <b>1 - 100</b></p>
+
+    <input type="number" id="guessInput" placeholder="Enter number">
+    <button onclick="checkGuess()">Guess</button>
+
+    <div class="message" id="message"></div>
+    <div class="attempts">Attempts: <span id="attempts">0</span></div>
+
+    <button class="reset" onclick="resetGame()">Reset</button>
+</div>
+
+<script src="script6.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script>
+emailjs.init("BmmI7wyfl9yRF0bCm");
+</script>
+</body>
+</html>

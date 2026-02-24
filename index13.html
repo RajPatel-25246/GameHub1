@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shooting Game</title>
+<link rel="stylesheet" href="style12.css">
+</head>
+<body>
+
+<div class="container">
+    <h1>🔫 Shooting Game</h1>
+    <div class="scoreboard">Score: <span id="score">0</span></div>
+
+    <div class="game-area" id="gameArea">
+        <div class="player" id="player"></div>
+    </div>
+
+    <button onclick="startGame()">Start / Reset</button>
+</div>
+
+<script src="script11.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script>
+emailjs.init("BmmI7wyfl9yRF0bCm");
+</script>
+</body>
+</html>

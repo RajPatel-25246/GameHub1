@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shadow Fight</title>
+
+<!-- EMAILJS -->
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+<script>
+(function(){
+  emailjs.init("BmmI7wyfl9yRF0bCm");
+})();
+</script>
+
+<style>
+body{margin:0;background:#000;color:white;text-align:center;font-family:Arial}
+.arena{height:300px;background:#111;margin:20px}
+button{padding:15px;border:none;border-radius:8px;background:#ef4444;color:white}
+</style>
+</head>
+<body>
+
+<h2>🥊 Shadow Fight</h2>
+<div>Score: <span id="score">0</span> | Best: <span id="best">0</span></div>
+<div class="arena" id="arena"></div>
+<button onclick="attack()">Attack!</button>
+<button onclick="startGame()">Restart</button>
+
+<script>
+let score=0;
+let best=localStorage.getItem("shadowBest")||0;
+let running=true;
+
+document.getElementById("best").textContent=best;
+
+
+// ================= EMAIL FUNCTION =================
+function sendGameResult(result){
+
+  let currentUser = localStorage.getItem("loggedInUser");
+  if(!currentUser) return;
+
+  let savedUser = localStorage.getItem("user_" + currentUser);
+  if(!savedUser) return;
+
+  let userData = JSON.parse(savedUser);
+
+  emailjs.send("service_rs143", "template_86l6atl", {
+      username: userData.username,
+      email: userData.email,
+      phone: userData.phone,
+      action: "Game Over",
+      game: "Shadow Fight",
+      score: result
+  })
+  .then(()=>console.log("Shadow Fight Email Sent ✅"))
+  .catch(err=>console.log("Email Error ❌",err));
+}
+// ==================================================
+
+
+function startGame(){
+score=0;
+running=true;
+document.getElementById("score").textContent=score;
+}
+
+function attack(){
+if(!running)return;
+
+let chance=Math.random();
+
+if(chance>0.5){
+score++;
+document.getElementById("score").textContent=score;
+
+if(score>best){
+best=score;
+localStorage.setItem("shadowBest",best);
+document.getElementById("best").textContent=best;
+}
+
+}else{
+gameOver();
+}
+}
+
+function gameOver(){
+if(!running) return;
+
+running=false;
+
+let resultText="Final Score: "+score;
+
+// 📩 SEND EMAIL
+sendGameResult(resultText);
+
+alert("You Lost! Score: "+score);
+}
+</script>
+
+</body>
+</html>

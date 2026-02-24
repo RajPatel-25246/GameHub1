@@ -1,0 +1,77 @@
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    color:white;
+    padding:15px;
+    box-sizing:border-box;
+}
+
+.container{
+    width:100%;
+    max-width:400px;
+    text-align:center;
+}
+
+h1{
+    font-size:clamp(22px,5vw,32px);
+    margin-bottom:10px;
+}
+
+.scoreboard{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:15px;
+    align-items:center;
+}
+
+.scoreboard p{
+    font-size:18px;
+}
+
+button{
+    padding:8px 18px;
+    border:none;
+    border-radius:8px;
+    background:#22c55e;
+    color:white;
+    cursor:pointer;
+    font-size:16px;
+    transition:0.3s;
+}
+
+@media (hover:hover){
+    button:hover{
+        transform:scale(1.05);
+    }
+}
+
+.board{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:10px;
+    margin-top:10px;
+}
+
+.cell{
+    width:100%;
+    aspect-ratio:1/1;
+    background:#1e293b;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:clamp(20px,6vw,36px);
+    font-weight:bold;
+    border-radius:12px;
+    transition:0.3s;
+}
+
+.message{
+    margin-top:15px;
+    font-size:18px;
+    min-height:24px;
+}

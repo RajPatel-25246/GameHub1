@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Flappy Bird</title>
+
+<!-- EMAILJS -->
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+<script>
+(function(){
+  emailjs.init("BmmI7wyfl9yRF0bCm"); // 🔥 apni public key yaha daalo
+})();
+</script>
+
+<style>
+body{
+  margin:0;
+  overflow:hidden;
+  background:skyblue;
+}
+canvas{
+  display:block;
+}
+#score{
+  position:absolute;
+  top:20px;
+  left:20px;
+  font-size:24px;
+  font-family:Arial;
+  color:white;
+}
+#gameOver{
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  display:none;
+  text-align:center;
+}
+button{
+  padding:10px 20px;
+  font-size:18px;
+}
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+<div id="score">Score: 0</div>
+
+<div id="gameOver">
+  <h1>Game Over</h1>
+  <button onclick="restart()">Restart</button>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let bird, pipes, gravity, score, gameRunning;
+let pipeInterval;
+
+
+// ================= EMAIL FUNCTION =================
+function sendGameResult(result){
+
+  let currentUser = localStorage.getItem("loggedInUser");
+  if(!currentUser) return;
+
+  let savedUser = localStorage.getItem("user_" + currentUser);
+  if(!savedUser) return;
+
+  let userData = JSON.parse(savedUser);
+
+  emailjs.send("service_rs143", "template_86l6atl", {
+      username: userData.username,
+      email: userData.email,
+      phone: userData.phone,
+      action: "Game Finished",
+      game: "Flappy Bird",
+      score: result
+  })
+  .then(()=>console.log("Flappy Email Sent ✅"))
+  .catch(err=>console.log("Email Error ❌",err));
+}
+// ==================================================
+
+
+function init(){
+
+  bird={
+    x:150,
+    y:canvas.height/2,
+    width:40,
+    height:30,
+    dy:0
+  };
+
+  pipes=[];
+  gravity=0.6;
+  score=0;
+  gameRunning=true;
+
+  document.getElementById("score").innerText="Score: 0";
+  document.getElementById("gameOver").style.display="none";
+
+  clearInterval(pipeInterval);
+  pipeInterval=setInterval(spawnPipe,2000);
+}
+
+init();
+
+
+// Jump
+window.addEventListener("click", jump);
+window.addEventListener("touchstart", jump);
+
+function jump(){
+  if(gameRunning){
+    bird.dy=-10;
+  }
+}
+
+
+// Spawn Pipes
+function spawnPipe(){
+  if(!gameRunning) return;
+
+  let gap=180;
+  let topHeight=Math.random()*(canvas.height-300)+50;
+
+  pipes.push({
+    x:canvas.width,
+    width:60,
+    top:topHeight,
+    bottom:topHeight+gap
+  });
+}
+
+
+function update(){
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  if(!gameRunning) return;
+
+  bird.dy+=gravity;
+  bird.y+=bird.dy;
+
+  ctx.fillStyle="yellow";
+  ctx.fillRect(bird.x,bird.y,bird.width,bird.height);
+
+  ctx.fillStyle="green";
+  pipes.forEach((pipe,index)=>{
+
+    pipe.x-=4;
+
+    ctx.fillRect(pipe.x,0,pipe.width,pipe.top);
+    ctx.fillRect(pipe.x,pipe.bottom,pipe.width,canvas.height);
+
+    if(
+      bird.x < pipe.x + pipe.width &&
+      bird.x + bird.width > pipe.x &&
+      (bird.y < pipe.top || bird.y + bird.height > pipe.bottom)
+    ){
+      gameOver();
+    }
+
+    if(pipe.x + pipe.width < 0){
+      pipes.splice(index,1);
+      score++;
+      document.getElementById("score").innerText="Score: "+score;
+    }
+  });
+
+  if(bird.y+bird.height > canvas.height || bird.y < 0){
+    gameOver();
+  }
+
+  requestAnimationFrame(update);
+}
+
+update();
+
+
+function gameOver(){
+
+  if(!gameRunning) return;
+
+  gameRunning=false;
+  clearInterval(pipeInterval);
+
+  let resultText="Final Score: "+score;
+
+  // 📩 SEND EMAIL
+  sendGameResult(resultText);
+
+  document.getElementById("gameOver").style.display="block";
+}
+
+
+function restart(){
+  init();
+  update();
+}
+</script>
+
+</body>
+</html>

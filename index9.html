@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2048 Game</title>
+<link rel="stylesheet" href="style8.css">
+</head>
+<body>
+<div class="container">
+    <h1>🎮 2048 Game</h1>
+    <div class="scoreboard">
+        <p>Score: <span id="score">0</span></p>
+        <button onclick="resetGame()">Reset</button>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="message" id="message"></div>
+</div>
+
+<script src="script7.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script>
+emailjs.init("BmmI7wyfl9yRF0bCm");
+</script>
+</body>
+</html>

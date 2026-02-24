@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tower Stack</title>
+
+<!-- EMAILJS -->
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+<script>
+(function(){
+  emailjs.init("BmmI7wyfl9yRF0bCm");
+})();
+</script>
+
+<style>
+body{margin:0;background:#1f2937;color:white;text-align:center;font-family:Arial}
+canvas{background:#111;width:100%;height:400px}
+button{padding:10px;margin:10px;border:none;border-radius:8px;background:#22c55e;color:white}
+</style>
+</head>
+<body>
+
+<h2>🏗 Tower Stack</h2>
+<div>Score: <span id="score">0</span> | Best: <span id="best">0</span></div>
+<canvas id="game"></canvas>
+<button onclick="drop()">Drop</button>
+<button onclick="startGame()">Start</button>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+canvas.width=innerWidth;
+canvas.height=400;
+
+let blocks=[];
+let current;
+let score=0;
+let best=localStorage.getItem("towerBest")||0;
+let running=false;
+
+document.getElementById("best").textContent=best;
+
+
+// ================= EMAIL FUNCTION =================
+function sendGameResult(result){
+
+  let currentUser = localStorage.getItem("loggedInUser");
+  if(!currentUser) return;
+
+  let savedUser = localStorage.getItem("user_" + currentUser);
+  if(!savedUser) return;
+
+  let userData = JSON.parse(savedUser);
+
+  emailjs.send("service_rs143", "template_86l6atl", {
+      username: userData.username,
+      email: userData.email,
+      phone: userData.phone,
+      action: "Game Over",
+      game: "Tower Stack",
+      score: result
+  })
+  .then(()=>console.log("Tower Stack Email Sent ✅"))
+  .catch(err=>console.log("Email Error ❌",err));
+}
+// ==================================================
+
+
+function startGame(){
+blocks=[];
+score=0;
+running=true;
+document.getElementById("score").textContent=score;
+current={x:0,width:100,y:0,dir:2};
+requestAnimationFrame(update);
+}
+
+function update(){
+if(!running)return;
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ctx.fillStyle="cyan";
+blocks.forEach(b=>ctx.fillRect(b.x,b.y,b.width,20));
+
+current.x+=current.dir;
+
+if(current.x+current.width>canvas.width||current.x<0)
+current.dir*=-1;
+
+ctx.fillStyle="lime";
+ctx.fillRect(current.x,blocks.length*20,current.width,20);
+
+requestAnimationFrame(update);
+}
+
+function drop(){
+if(!running)return;
+
+let prev=blocks[blocks.length-1];
+
+if(prev){
+let overlap=Math.min(current.x+current.width,prev.x+prev.width)
+           -Math.max(current.x,prev.x);
+
+if(overlap<=0){
+gameOver();
+return;
+}
+
+current.width=overlap;
+current.x=Math.max(current.x,prev.x);
+}
+
+blocks.push({...current,y:blocks.length*20});
+
+score++;
+document.getElementById("score").textContent=score;
+
+if(score>best){
+best=score;
+localStorage.setItem("towerBest",best);
+document.getElementById("best").textContent=best;
+}
+
+current={x:0,width:current.width,y:0,dir:3};
+}
+
+function gameOver(){
+if(!running) return;
+
+running=false;
+
+let resultText="Final Score: "+score;
+
+// 📩 SEND EMAIL
+sendGameResult(resultText);
+
+alert("Game Over! Score: "+score);
+}
+</script>
+
+</body>
+</html>

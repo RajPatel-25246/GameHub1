@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Pro Snake Game 🐍</title>
+<style>
+body{
+    margin:0;
+    background:linear-gradient(135deg,#0f172a,#1e3a8a);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    height:100vh;
+    color:white;
+    font-family:Arial;
+}
+h1{margin:5px;}
+canvas{
+    background:#0b0f1a;
+    border-radius:15px;
+    box-shadow:0 0 25px #22c55e;
+}
+#score{
+    margin:8px;
+    font-size:18px;
+}
+.game-wrapper{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+.controls{
+    margin-top:15px;
+    display:grid;
+    grid-template-columns: 70px 70px 70px;
+    grid-template-rows: 70px 70px 70px;
+    gap:8px;
+}
+.controls button{
+    background:#22c55e;
+    border:none;
+    border-radius:12px;
+    font-size:22px;
+    color:white;
+}
+.controls button:active{ background:#16a34a; }
+.empty{visibility:hidden;}
+.reset{
+    background:#ef4444 !important;
+    font-size:14px !important;
+}
+.levels{ margin:10px; }
+.levels button{
+    margin:3px;
+    padding:6px 10px;
+    border:none;
+    border-radius:8px;
+    background:#334155;
+    color:white;
+}
+.levels button:hover{ background:#475569; }
+</style>
+</head>
+<body>
+
+<h1>🐍 Snake Game</h1>
+<div id="score">Score: 0</div>
+
+<div class="levels">
+    Level:
+    <button onclick="setLevel(200)">Easy</button>
+    <button onclick="setLevel(120)">Medium</button>
+    <button onclick="setLevel(80)">Hard</button>
+</div>
+
+<div class="game-wrapper">
+<canvas id="game" width="320" height="320"></canvas>
+
+<div class="controls">
+    <div class="empty"></div>
+    <button onclick="setDirection('UP')">⬆️</button>
+    <div class="empty"></div>
+
+    <button onclick="setDirection('LEFT')">⬅️</button>
+    <button class="reset" onclick="restartGame()">RESET</button>
+    <button onclick="setDirection('RIGHT')">➡️</button>
+
+    <div class="empty"></div>
+    <button onclick="setDirection('DOWN')">⬇️</button>
+    <div class="empty"></div>
+</div>
+</div>
+
+<!-- EMAILJS CDN -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+
+<script>
+// ================= EMAILJS CONFIG =================
+const PUBLIC_KEY = "BmmI7wyfl9yRF0bCm";
+const SERVICE_ID = "service_rs143";
+const TEMPLATE_ID = "template_86l6atl";
+
+emailjs.init(PUBLIC_KEY);
+
+function sendScore(score){
+    let currentUser = localStorage.getItem("loggedInUser");
+    if(!currentUser) return;
+
+    let savedUser = localStorage.getItem("user_" + currentUser);
+    if(!savedUser) return;
+
+    let userData = JSON.parse(savedUser);
+
+    emailjs.send(SERVICE_ID, TEMPLATE_ID, {
+        username: userData.username,
+        email: userData.email,
+        phone: userData.phone,
+        action: "Game Finished",
+        game: "Snake Game",
+        score: score
+    })
+    .then(()=>console.log("Score Email Sent ✅"))
+    .catch((err)=>console.log("Email Error ❌", err));
+}
+// ===================================================
+
+
+// ================= GAME CODE =================
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const box = 16;
+let snake;
+let food;
+let score;
+let direction;
+let game;
+let speed = 120;
+
+function init(){
+    snake=[{x:10*box,y:10*box}];
+    food=randomFood();
+    score=0;
+    direction=undefined;
+    document.getElementById("score").innerText="Score: 0";
+}
+
+function setLevel(levelSpeed){
+    speed = levelSpeed;
+    restartGame();
+}
+
+function setDirection(dir){
+    if(dir==="LEFT" && direction!=="RIGHT") direction="LEFT";
+    if(dir==="UP" && direction!=="DOWN") direction="UP";
+    if(dir==="RIGHT" && direction!=="LEFT") direction="RIGHT";
+    if(dir==="DOWN" && direction!=="UP") direction="DOWN";
+}
+
+document.addEventListener("keydown",(e)=>{
+    if(e.key==="ArrowLeft") setDirection("LEFT");
+    if(e.key==="ArrowUp") setDirection("UP");
+    if(e.key==="ArrowRight") setDirection("RIGHT");
+    if(e.key==="ArrowDown") setDirection("DOWN");
+});
+
+function randomFood(){
+    return {
+        x: Math.floor(Math.random()*18+1)*box,
+        y: Math.floor(Math.random()*18+1)*box
+    };
+}
+
+function draw(){
+
+    ctx.fillStyle="#0b0f1a";
+    ctx.fillRect(0,0,320,320);
+
+    // 🐍 Draw Snake (Original Rounded + Eyes)
+    snake.forEach((part,index)=>{
+        ctx.fillStyle = index==0 ? "#22c55e" : "#4ade80";
+        ctx.beginPath();
+        ctx.roundRect(part.x,part.y,box,box,6);
+        ctx.fill();
+
+        if(index==0){
+            ctx.fillStyle="white";
+            ctx.fillRect(part.x+4,part.y+4,3,3);
+            ctx.fillRect(part.x+9,part.y+4,3,3);
+        }
+    });
+
+    // 🍎 Apple
+    ctx.fillStyle="#ef4444";
+    ctx.beginPath();
+    ctx.arc(food.x+box/2,food.y+box/2,box/2-2,0,Math.PI*2);
+    ctx.fill();
+
+    let snakeX = snake[0].x;
+    let snakeY = snake[0].y;
+
+    if(direction=="LEFT") snakeX-=box;
+    if(direction=="UP") snakeY-=box;
+    if(direction=="RIGHT") snakeX+=box;
+    if(direction=="DOWN") snakeY+=box;
+
+    if(snakeX==food.x && snakeY==food.y){
+        score++;
+        document.getElementById("score").innerText="Score: "+score;
+        food=randomFood();
+    } else {
+        snake.pop();
+    }
+
+    let newHead = {x:snakeX,y:snakeY};
+
+    if(
+        snakeX<0 || snakeY<0 ||
+        snakeX>=320 || snakeY>=320 ||
+        collision(newHead,snake)
+    ){
+        clearInterval(game);
+
+        sendScore(score); // 🔥 Email sent here
+
+        alert("Game Over 😢 Score: "+score);
+    }
+
+    snake.unshift(newHead);
+}
+
+function collision(head,array){
+    return array.some(part=>part.x===head.x && part.y===head.y);
+}
+
+function restartGame(){
+    clearInterval(game);
+    init();
+    game=setInterval(draw,speed);
+}
+
+init();
+game=setInterval(draw,speed);
+
+</script>
+
+</body>
+</html>

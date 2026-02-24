@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Brick Breaker</title>
+
+<!-- EMAILJS -->
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+<script>
+(function(){
+  emailjs.init("BmmI7wyfl9yRF0bCm");
+})();
+</script>
+
+<style>
+body{
+    margin:0;
+    background:linear-gradient(#141e30,#243b55);
+    font-family:Arial;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    color:white;
+    text-align:center;
+}
+.container{
+    width:100%;
+    max-width:500px;
+}
+canvas{
+    background:#000;
+    width:100%;
+    height:400px;
+    border-radius:10px;
+}
+.controls{
+    margin-top:10px;
+    display:flex;
+    justify-content:space-between;
+}
+.control-btn{
+    width:45%;
+    padding:15px;
+    font-size:18px;
+    border:none;
+    border-radius:10px;
+    background:#22c55e;
+    color:white;
+}
+button{
+    margin-top:10px;
+    padding:10px 20px;
+    border:none;
+    border-radius:8px;
+    background:#f97316;
+    color:white;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>🧱 Brick Breaker</h2>
+    <div>Score: <span id="score">0</span> | Best: <span id="best">0</span></div>
+
+    <canvas id="game"></canvas>
+
+    <div class="controls">
+        <button class="control-btn" id="leftBtn">⬅ LEFT</button>
+        <button class="control-btn" id="rightBtn">RIGHT ➡</button>
+    </div>
+
+    <button onclick="startGame()">Start / Reset</button>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+function resize(){
+    canvas.width=canvas.offsetWidth;
+    canvas.height=canvas.offsetHeight;
+}
+resize();
+window.addEventListener("resize",resize);
+
+const scoreEl=document.getElementById("score");
+const bestEl=document.getElementById("best");
+
+let best=localStorage.getItem("brickBest")||0;
+bestEl.textContent=best;
+
+let paddle,ball,bricks,score,gameRunning;
+
+
+// ================= EMAIL FUNCTION =================
+function sendGameResult(result){
+
+  let currentUser = localStorage.getItem("loggedInUser");
+  if(!currentUser) return;
+
+  let savedUser = localStorage.getItem("user_" + currentUser);
+  if(!savedUser) return;
+
+  let userData = JSON.parse(savedUser);
+
+  emailjs.send("service_rs143", "template_86l6atl", {
+      username: userData.username,
+      email: userData.email,
+      phone: userData.phone,
+      action: "Game Finished",
+      game: "Brick Breaker",
+      score: result
+  })
+  .then(()=>console.log("Brick Email Sent ✅"))
+  .catch(err=>console.log("Email Error ❌",err));
+}
+// ==================================================
+
+
+function startGame(){
+
+paddle={
+    width:80,
+    height:10,
+    x:canvas.width/2-40,
+    y:canvas.height-20,
+    speed:6
+};
+
+ball={
+    x:canvas.width/2,
+    y:canvas.height-40,
+    dx:4,
+    dy:-4,
+    radius:8
+};
+
+bricks=[];
+for(let r=0;r<4;r++){
+    for(let c=0;c<6;c++){
+        bricks.push({
+            x:10+c*(canvas.width/6),
+            y:30+r*30,
+            width:(canvas.width/6)-15,
+            height:20,
+            visible:true
+        });
+    }
+}
+
+score=0;
+scoreEl.textContent=score;
+gameRunning=true;
+
+requestAnimationFrame(update);
+}
+
+startGame();
+
+function update(){
+if(!gameRunning) return;
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+// Paddle
+ctx.fillStyle="white";
+ctx.fillRect(paddle.x,paddle.y,paddle.width,paddle.height);
+
+// Ball
+ctx.beginPath();
+ctx.arc(ball.x,ball.y,ball.radius,0,Math.PI*2);
+ctx.fillStyle="red";
+ctx.fill();
+ctx.closePath();
+
+// Bricks
+bricks.forEach(brick=>{
+if(brick.visible){
+ctx.fillStyle="orange";
+ctx.fillRect(brick.x,brick.y,brick.width,brick.height);
+}
+});
+
+// Ball movement
+ball.x+=ball.dx;
+ball.y+=ball.dy;
+
+// Wall collision
+if(ball.x+ball.radius>canvas.width || ball.x-ball.radius<0)
+ball.dx*=-1;
+
+if(ball.y-ball.radius<0)
+ball.dy*=-1;
+
+// Paddle collision
+if(ball.y+ball.radius>paddle.y &&
+ball.x>paddle.x &&
+ball.x<paddle.x+paddle.width){
+ball.dy*=-1;
+}
+
+// Brick collision
+bricks.forEach(brick=>{
+if(brick.visible &&
+ball.x>brick.x &&
+ball.x<brick.x+brick.width &&
+ball.y>brick.y &&
+ball.y<brick.y+brick.height){
+brick.visible=false;
+ball.dy*=-1;
+score++;
+scoreEl.textContent=score;
+}
+});
+
+// Game over
+if(ball.y>canvas.height){
+gameOver();
+}
+
+requestAnimationFrame(update);
+}
+
+function gameOver(){
+gameRunning=false;
+
+if(score>best){
+best=score;
+localStorage.setItem("brickBest",best);
+bestEl.textContent=best;
+}
+
+let resultText="Final Score: "+score;
+
+// 📩 SEND EMAIL
+sendGameResult(resultText);
+
+alert("Game Over!");
+}
+
+
+/* PC Control */
+document.addEventListener("keydown",e=>{
+if(!gameRunning) return;
+
+if(e.key==="ArrowLeft") paddle.x-=paddle.speed;
+if(e.key==="ArrowRight") paddle.x+=paddle.speed;
+
+if(paddle.x<0) paddle.x=0;
+if(paddle.x>canvas.width-paddle.width)
+paddle.x=canvas.width-paddle.width;
+});
+
+/* Phone Buttons */
+document.getElementById("leftBtn").onclick=()=>{
+if(!gameRunning) return;
+paddle.x-=paddle.speed;
+if(paddle.x<0) paddle.x=0;
+};
+
+document.getElementById("rightBtn").onclick=()=>{
+if(!gameRunning) return;
+paddle.x+=paddle.speed;
+if(paddle.x>canvas.width-paddle.width)
+paddle.x=canvas.width-paddle.width;
+};
+</script>
+
+</body>
+</html>

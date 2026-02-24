@@ -1,0 +1,85 @@
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background: linear-gradient(#1e3c72,#2a5298);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    color:white;
+    padding:10px;
+    box-sizing:border-box;
+}
+
+.container{
+    width:100%;
+    max-width:500px;
+    text-align:center;
+}
+
+h1{
+    font-size:clamp(22px,5vw,32px);
+}
+
+.scoreboard{
+    margin:15px 0;
+    font-size:clamp(16px,4vw,20px);
+}
+
+/* Game Area */
+.game-area{
+    position:relative;
+    width:100%;
+    height:400px;
+    background:linear-gradient(#7f8c8d,#2c3e50);
+    overflow:hidden;
+    border-radius:15px;
+}
+
+/* Player */
+.player{
+    position:absolute;
+    bottom:10px;
+    left:50%;
+    transform:translateX(-50%);
+    width:50px;
+    height:50px;
+    background:red;
+    border-radius:10px;
+}
+
+/* Bullet */
+.bullet{
+    position:absolute;
+    width:10px;
+    height:20px;
+    background:yellow;
+    border-radius:4px;
+}
+
+/* Target */
+.target{
+    position:absolute;
+    width:40px;
+    height:40px;
+    background:green;
+    border-radius:50%;
+}
+
+button{
+    margin-top:20px;
+    padding:10px 25px;
+    border:none;
+    border-radius:8px;
+    background:#22c55e;
+    color:white;
+    cursor:pointer;
+    font-size:16px;
+    transition:0.3s;
+}
+
+@media (hover:hover){
+    button:hover{
+        transform:scale(1.05);
+    }
+}
